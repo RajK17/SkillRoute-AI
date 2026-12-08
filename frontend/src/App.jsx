@@ -2,6 +2,8 @@ import { Routes, Route } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import { RoadmapProvider } from "./context/RoadmapContext";
 import Navbar from "./components/Navbar";
+import ChatWidget from "./components/ChatWidget";
+import RouteMeta from "./components/RouteMeta";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 import Landing from "./pages/Landing";
@@ -22,6 +24,7 @@ export default function App() {
   return (
     <AuthProvider>
       <RoadmapProvider>
+        <RouteMeta />
         <Navbar />
         <Routes>
           <Route path="/" element={<Landing />} />
@@ -30,7 +33,7 @@ export default function App() {
           <Route
             path="/onboarding/path"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute requireRole="user">
                 <PathPicker />
               </ProtectedRoute>
             }
@@ -38,7 +41,7 @@ export default function App() {
           <Route
             path="/onboarding/profile"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute requireRole="user">
                 <ProfileForm />
               </ProtectedRoute>
             }
@@ -46,7 +49,7 @@ export default function App() {
           <Route
             path="/roadmap"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute requireRole="user">
                 <RoadmapView />
               </ProtectedRoute>
             }
@@ -54,7 +57,7 @@ export default function App() {
           <Route
             path="/roadmap/topic/:topicId"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute requireRole="user">
                 <TopicDetail />
               </ProtectedRoute>
             }
@@ -65,7 +68,7 @@ export default function App() {
           <Route
             path="/purchases"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute requireRole="user">
                 <PurchasedCourses />
               </ProtectedRoute>
             }
@@ -105,7 +108,12 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+          <Route
+            path="*"
+            element={<p className="px-6 py-10 text-center text-sm text-gray-500">Page not found.</p>}
+          />
         </Routes>
+        <ChatWidget />
       </RoadmapProvider>
     </AuthProvider>
   );

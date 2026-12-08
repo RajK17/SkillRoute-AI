@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api, { authHeaders } from "../../lib/api";
 import { useAuth } from "../../context/AuthContext";
+import CourseImage from "../../components/CourseImage";
+import CourseMeta from "../../components/CourseMeta";
+import { formatPrice } from "../../lib/format";
 import Card from "../../components/Card";
 
 export default function AdminDashboard() {
@@ -28,9 +31,11 @@ export default function AdminDashboard() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {courses.map((c) => (
           <Card key={c._id} className="text-left">
+            <CourseImage course={c} />
             <p className="text-sm font-medium">{c.title}</p>
             <p className="mb-2 text-xs text-gray-600">{c.description}</p>
-            <p className="mb-2 text-sm font-semibold">${c.price}</p>
+            <CourseMeta course={c} />
+            <p className="mb-2 text-sm font-semibold">{formatPrice(c.price)}</p>
             <Link
               to={`/admin/course/${c._id}/edit`}
               className="inline-block rounded-full border border-gray-300 px-3 py-1 text-xs"

@@ -1,45 +1,37 @@
 const {Router}=require("express");
 const {adminModel, courseModel}=require("../db");
-const z=require("zod");
 const jwt=require("jsonwebtoken");
 const bcrypt = require("bcrypt");
-const {ADMIN_JWT_SECRET}=require("../config");
+const { signupSchema, signinSchema, courseSchema, firstError }=require("../lib/validation");
+const {ADMIN_JWT_SECRET, ADMIN_SIGNUP_CODE}=require("../config");
 const { adminMiddleware } = require("../middleware/admin");
 const adminRouter=Router();
 
 adminRouter.post("/signup",async function(req,res){
-    const email=req.body.email;
-    const password=req.body.password;
-    const FirstName=req.body.FirstName;
-    const LastName=req.body.LastName;
-    // The zod logic
-    const requiredbody=z.object({
-        email: z.email().min(3).max(100),
-        password:z.string().min(3).max(100),
-        FirstName:z.string(),
-        LastName:z.string()
-    })
-    //checking the credentials
-    const parsedwithsucess=requiredbody.safeParse(req.body);
-    if(!parsedwithsucess.success){
-        return res.json({
-            message:"Invalid credentials",
-            error:parsedwithsucess.error
+    if(!ADMIN_SIGNUP_CODE || req.body?.signupCode!==ADMIN_SIGNUP_CODE){
+        return res.status(403).json({
+            message:"A valid admin signup code is required"
         })
     }
-    const hashedpassword= await bcrypt.hash(password,5);
-    console.log(parsedwithsucess);
-    //check in the database
+    const parsed=signupSchema.safeParse(req.body);
+    if(!parsed.success){
+        return res.status(400).json({
+            message:firstError(parsed.error)
+        })
+    }
+    const {email,password,FirstName,LastName}=parsed.data;
+    const hashedpassword= await bcrypt.hash(password,10);
     try{
         await adminModel.create({
-        email:email,
-        password:hashedpassword,
-        FirstName:FirstName,
-        LastName:LastName
-    })   
+            email:email,
+            password:hashedpassword,
+            FirstName:FirstName,
+            LastName:LastName
+        })
     }catch(e){
-        res.json({
-            message:"user already exits"
+        if(e.code!==11000) throw e;
+        return res.status(409).json({
+            message:"user already exists"
         })
     }
     res.json({
@@ -47,7 +39,13 @@ adminRouter.post("/signup",async function(req,res){
     })
 })
 adminRouter.post("/signin",async function(req,res){
-    const {email,password}=req.body;
+    const parsed=signinSchema.safeParse(req.body);
+    if(!parsed.success){
+        return res.status(400).json({
+            message:"Email and password are required"
+        })
+    }
+    const {email,password}=parsed.data;
 
     const existingemail=await adminModel.findOne({
         email:email
@@ -66,7 +64,7 @@ adminRouter.post("/signin",async function(req,res){
             token:token
         })
     }else {
-        res.status(403)({
+        res.status(403).json({
             message:"incorrect password"
         })
     }
@@ -74,13 +72,15 @@ adminRouter.post("/signin",async function(req,res){
 
 adminRouter.post("/course",adminMiddleware,async function(req,res){
     const adminID=req.userID;
-    const {title,description,price,imageURL,creatorID }=req.body;
+    const parsed=courseSchema.safeParse(req.body);
+    if(!parsed.success){
+        return res.status(400).json({
+            message:firstError(parsed.error)
+        })
+    }
 
     const course=await courseModel.create({
-        title:title,
-        description:description,
-        price:price,
-        imageURL:imageURL,
+        ...parsed.data,
         creatorID:adminID
     })
     res.json({
@@ -92,17 +92,25 @@ adminRouter.post("/course",adminMiddleware,async function(req,res){
 
 adminRouter.put("/course",adminMiddleware,async function(req,res){
     const adminID=req.userID;
-    const {title,description,price,imageURL,courseID }=req.body;
+    const parsed=courseSchema.safeParse(req.body);
+    if(!parsed.success){
+        return res.status(400).json({
+            message:firstError(parsed.error)
+        })
+    }
+    const courseID=String(req.body.courseID);
 
-    const course=await courseModel.updateOne({
+    const course=await courseModel.findOneAndUpdate({
         _id:courseID,
         creatorID:adminID
     },{
-        title:title,
-        description:description,
-        price:price,
-        imageURL:imageURL,
+        $set:parsed.data
     })
+    if(!course){
+        return res.status(404).json({
+            message:"Course not found"
+        })
+    }
     res.json({
         message:"course updated",
         courseID:course._id 
@@ -117,8 +125,19 @@ adminRouter.get("/course/bulk",adminMiddleware,async function(req,res){
         creatorID:adminID
     })
     res.json({
-        message:"course updated",
         courses
+    })
+})
+
+adminRouter.get("/profile",adminMiddleware,async function(req,res){
+    const account=await adminModel.findById(req.userID).select("email FirstName LastName");
+    if(!account){
+        return res.status(404).json({
+            message:"Account not found"
+        })
+    }
+    res.json({
+        profile:account
     })
 })
 

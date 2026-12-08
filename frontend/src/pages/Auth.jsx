@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import api from "../lib/api";
+import api, { errorMessage } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 import FormField from "../components/FormField";
 
@@ -8,6 +8,7 @@ export default function Auth() {
   const [mode, setMode] = useState("signin");
   const [form, setForm] = useState({ FirstName: "", LastName: "", email: "", password: "" });
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const { login } = useAuth();
   const navigate = useNavigate();
 
@@ -18,21 +19,24 @@ export default function Auth() {
   async function handleSignup(e) {
     e.preventDefault();
     setError("");
+    setNotice("");
     try {
       const res = await api.post("/user/signup", form);
       if (res.data?.message === "user created successfully") {
         setMode("signin");
+        setNotice("Account created. You can sign in now.");
       } else {
         setError(res.data?.message || "Signup failed");
       }
-    } catch {
-      setError("Signup failed. Please try again.");
+    } catch (e) {
+      setError(errorMessage(e, "Signup failed. Please try again."));
     }
   }
 
   async function handleSignin(e) {
     e.preventDefault();
     setError("");
+    setNotice("");
     try {
       const res = await api.post("/user/signin", {
         email: form.email,
@@ -40,12 +44,12 @@ export default function Auth() {
       });
       if (res.data?.token) {
         login(res.data.token, "user", { email: form.email });
-        navigate("/onboarding/path");
+        navigate("/roadmap");
       } else {
         setError("Invalid credentials");
       }
-    } catch {
-      setError("Invalid credentials");
+    } catch (e) {
+      setError(errorMessage(e, "Could not reach the server. Please try again."));
     }
   }
 
@@ -78,6 +82,7 @@ export default function Auth() {
         <FormField label="Email" type="email" value={form.email} onChange={update("email")} />
         <FormField label="Password" type="password" value={form.password} onChange={update("password")} />
 
+        {notice && <p role="status" className="text-sm text-green-700">{notice}</p>}
         {error && <p className="text-sm text-red-600">{error}</p>}
 
         <button

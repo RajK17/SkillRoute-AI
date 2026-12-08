@@ -1,72 +1,74 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CAREER_PATHS, TRENDING_PATHS } from "../../data/mockRoadmap";
-import { useRoadmap } from "../../context/RoadmapContext";
-import Card from "../../components/Card";
+import { CAREER_PATHS, searchCareerPaths } from "../../data/careerPaths";
+import SearchBox from "../../components/SearchBox";
 
 export default function PathPicker() {
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState("");
-  const { setCareerPathId } = useRoadmap();
   const navigate = useNavigate();
 
+  const searching = query.trim() !== "";
+  const results = searchCareerPaths(query);
+  const cards = searching ? results : CAREER_PATHS.filter((p) => p.trending);
+
   function choosePath(id) {
-    setCareerPathId(id);
-    navigate("/onboarding/profile");
+    navigate(`/onboarding/profile?path=${id}`);
   }
-
-  function handleSelectChange(e) {
-    setSelected(e.target.value);
-    if (e.target.value) choosePath(e.target.value);
-  }
-
-  const filtered = CAREER_PATHS.filter((p) =>
-    p.label.toLowerCase().includes(query.toLowerCase())
-  );
 
   return (
     <div className="mx-auto max-w-2xl px-6 py-10">
-      <div className="mb-6 flex gap-3">
-        <input
-          className="flex-1 rounded-md border border-gray-300 px-3 py-2 text-sm"
-          placeholder="search"
+      <div className="mb-6">
+        <SearchBox
+          label="Search career paths"
+          placeholder="Search a career or skill, e.g. SQL, Docker, LLM"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={setQuery}
+          results={results}
+          onSelect={(p) => choosePath(p.id)}
         />
       </div>
 
-      <div className="mb-6 flex items-center gap-3">
+      <label className="mb-6 flex items-center gap-3">
         <span className="text-sm text-gray-600">create your path:</span>
         <select
           className="flex-1 rounded-md border border-gray-300 px-3 py-2 text-sm"
-          value={selected}
-          onChange={handleSelectChange}
+          value=""
+          onChange={(e) => e.target.value && choosePath(e.target.value)}
         >
           <option value="">select</option>
-          {filtered.map((p) => (
+          {CAREER_PATHS.map((p) => (
             <option key={p.id} value={p.id}>
               {p.label}
             </option>
           ))}
         </select>
-      </div>
+      </label>
 
-      <h2 className="mb-3 text-sm font-medium text-gray-600">trending:</h2>
-      <div className="grid grid-cols-3 gap-4">
-        {TRENDING_PATHS.map((p) => (
-          <Card
+      <h2 className="mb-3 text-sm font-medium text-gray-600">{searching ? "results:" : "trending:"}</h2>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        {cards.map((p) => (
+          <button
             key={p.id}
-            className="cursor-pointer text-center hover:border-black"
+            onClick={() => choosePath(p.id)}
+            className="flex flex-col overflow-hidden rounded-xl border border-gray-200 text-left text-sm font-medium hover:border-black"
           >
-            <button
-              onClick={() => choosePath(p.id)}
-              className="h-24 w-full text-sm font-medium"
-            >
+            <img src={p.image} alt="" loading="lazy" className="aspect-video w-full object-cover" />
+            <span className="p-3">
               {p.label}
-            </button>
-          </Card>
+              <span className="mt-1 block text-xs font-normal text-gray-600">{p.description}</span>
+              <span className="mt-2 block text-xs font-normal text-gray-500">{p.keywords.slice(0, 3).join(", ")}</span>
+            </span>
+          </button>
         ))}
       </div>
+      {cards.length === 0 && (
+        <p className="text-sm text-gray-500">
+          Nothing matches "{query.trim()}".{" "}
+          <button className="underline" onClick={() => setQuery("")}>
+            Clear search
+          </button>
+        </p>
+      )}
     </div>
   );
 }

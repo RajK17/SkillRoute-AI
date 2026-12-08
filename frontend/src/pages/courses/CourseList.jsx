@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../../lib/api";
+import CourseImage from "../../components/CourseImage";
+import CourseMeta from "../../components/CourseMeta";
+import { formatPrice } from "../../lib/format";
 import Card from "../../components/Card";
 
 export default function CourseList() {
@@ -20,16 +23,15 @@ export default function CourseList() {
       {error && <p className="text-sm text-red-600">{error}</p>}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {courses.map((c) => (
-          <Card key={c._id} className="text-left">
-            {c.imageURL && (
-              <img src={c.imageURL} alt={c.title} className="mb-2 h-32 w-full rounded-md object-cover" />
-            )}
+          <Card key={c._id} className="flex flex-col text-left">
+            <CourseImage course={c} />
             <p className="text-sm font-medium">{c.title}</p>
             <p className="mb-2 text-xs text-gray-600">{c.description}</p>
-            <p className="mb-2 text-sm font-semibold">${c.price}</p>
+            <CourseMeta course={c} />
+            <p className="mb-2 mt-auto text-sm font-semibold">{formatPrice(c.price)}</p>
             <Link
               to={`/courses/${c._id}`}
-              className="inline-block rounded-full border border-gray-300 px-3 py-1 text-xs"
+              className="self-start rounded-full border border-gray-300 px-3 py-1 text-xs"
             >
               View details
             </Link>

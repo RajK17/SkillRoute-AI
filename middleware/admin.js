@@ -1,21 +1,18 @@
 const jwt=require("jsonwebtoken")
-
 const {ADMIN_JWT_SECRET}=require("../config");
-//const { de } = require("zod/v4/locales");
+
 function adminMiddleware(req,res,next){
-    console.log("Body:", req.body);
-    console.log("Headers:", req.headers);
-    const token = req.headers.token;
-    console.log("Token:", token);
-    const decoded=jwt.verify(token,ADMIN_JWT_SECRET);
-    if(decoded){
-        req.userID=decoded.id;
-        next()
-    }else{
-        res.status(403).json({
-            message:"you are not signed in"
+    let decoded;
+    try{
+        // verify throws on a missing, invalid or expired token
+        decoded=jwt.verify(req.headers.token,ADMIN_JWT_SECRET);
+    }catch(e){
+        return res.status(401).json({
+            message:"You are not signed in"
         })
     }
+    req.userID=decoded.id;
+    next()
 }
 
 module.exports={

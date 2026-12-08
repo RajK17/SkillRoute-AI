@@ -3,6 +3,11 @@ import { Link } from "react-router-dom";
 export default function Landing() {
   return (
     <div className="mx-auto max-w-2xl px-6 py-16 text-center">
+      <img
+        src="/images/hero.jpg"
+        alt="People learning together around a table with laptops"
+        className="mb-8 aspect-[21/9] w-full rounded-xl object-cover"
+      />
       <h1 className="mb-8 text-3xl font-semibold">Welcome to Skillroute</h1>
 
       <div className="mb-4 rounded-xl border border-gray-200 p-6 text-left">
